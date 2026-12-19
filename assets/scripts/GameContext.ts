@@ -23,6 +23,8 @@ export interface GameContext {
     isPlantAlive(plant: Plant): boolean;
     /** 僵尸受击 */
     damageZombie(z: Zombie, dmg: number): void;
+    /** 炸弹爆炸：对 (x,z) 半径 radius 内所有僵尸造成 damage 伤害（距离衰减） */
+    explodeAt(x: number, z: number, radius: number, damage: number): void;
     /** 僵尸进屋 */
     onZombieReachedHouse(z: Zombie): void;
 }

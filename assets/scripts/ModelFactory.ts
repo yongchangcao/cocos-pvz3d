@@ -136,15 +136,37 @@ export class ModelFactory {
             barrel.setRotationFromEuler(0, 0, -90);
             part(root, getSphere(0.05), [25, 25, 25], 0.18, 0.83, 0.20, 'Eye');
             part(root, getSphere(0.05), [25, 25, 25], 0.18, 0.83, -0.20, 'Eye');
-        } else {
+        } else if (kind === PlantKind.Wallnut) {
             // 坚果墙：扁球体 + 面部
             const nut = part(root, getSphere(0.46), [def.color[0], def.color[1], def.color[2]], 0, 0.45, 0, 'Nut');
             nut.setScale(0.85, 1.15, 0.8);
             part(root, getSphere(0.06), [35, 28, 22], -0.15, 0.55, 0.36, 'Eye');
             part(root, getSphere(0.06), [35, 28, 22], 0.15, 0.55, 0.36, 'Eye');
             part(root, getBox(0.28, 0.04, 0.04), [70, 45, 30], 0, 0.32, 0.38, 'Mouth');
+        } else {
+            // 樱桃炸弹：两颗红色球体 + 顶部绿色引信
+            const cherryColor: [number, number, number] = [def.color[0], def.color[1], def.color[2]];
+            part(root, getSphere(0.34), cherryColor, -0.24, 0.36, 0, 'CherryL');
+            part(root, getSphere(0.34), cherryColor, 0.24, 0.40, 0.05, 'CherryR');
+            const stem = part(root, getCylinder(0.035, 0.22), [60, 150, 66], 0, 0.78, 0, 'Fuse');
+            stem.setRotationFromEuler(0, 0, 18);
+            part(root, getSphere(0.06), [255, 220, 90], 0.06, 0.9, 0, 'Spark');
+            part(root, getSphere(0.05), [30, 20, 20], -0.32, 0.42, 0.28, 'Eye');
+            part(root, getSphere(0.05), [30, 20, 20], 0.16, 0.46, 0.32, 'Eye');
         }
 
+        return root;
+    }
+
+    /** 爆炸特效：橙色火球 + 深色烟圈，由 GameManager 短时间放大后销毁 */
+    static createBlast(): Node {
+        const root = new Node('Blast');
+        part(root, getSphere(0.6), [255, 150, 40], 0, 0.6, 0, 'Fire');
+        part(root, getSphere(0.38), [255, 235, 130], 0, 0.6, 0, 'Core');
+        for (let i = 0; i < 8; i++) {
+            const a = (i / 8) * Math.PI * 2;
+            part(root, getSphere(0.18), [90, 90, 90], Math.cos(a) * 0.7, 0.5 + (i % 2) * 0.3, Math.sin(a) * 0.7, 'Smoke');
+        }
         return root;
     }
 

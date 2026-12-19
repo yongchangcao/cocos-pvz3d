@@ -27,6 +27,8 @@ export class GameManager implements GameContext {
     private readonly zombies: Zombie[] = [];
     private readonly peas: Projectile[] = [];
     private readonly suns: Sun[] = [];
+    /** 爆炸特效：节点 + 剩余存活时间 */
+    private readonly blasts: { node: Node; life: number }[] = [];
 
     private sun = START_SUN;
     private selected: PlantKind | null = null;
@@ -130,10 +132,22 @@ export class GameManager implements GameContext {
 
     private tryPlant(row: number, col: number): void {
         if (this.selected === null) return;
-        if (this.plants[row][col]) return;
         const kind = this.selected;
         const def = PLANT_DEFS[kind];
-        if (this.cooldowns[kind] > 0 || this.sun < def.cost) return;
+
+        // 明确反馈：格子被占 / 冷却中 / 阳光不足，避免"点了没反应"的错觉
+        if (this.plants[row][col]) {
+            this.ui.flashHint('这个格子已经有植物了');
+            return;
+        }
+        if (this.cooldowns[kind] > 0) {
+            this.ui.flashHint(`${def.name}冷却中，还需 ${this.cooldowns[kind].toFixed(1)} 秒`);
+            return;
+        }
+        if (this.sun < def.cost) {
+            this.ui.flashHint(`阳光不足，还差 ${Math.ceil(def.cost - this.sun)}`);
+            return;
+        }
 
         this.sun -= def.cost;
         this.cooldowns[kind] = def.cooldown;
@@ -143,6 +157,12 @@ export class GameManager implements GameContext {
         node.setPosition(x, 0, z);
         this.root.addChild(node);
         this.plants[row][col] = new Plant(kind, row, col, x, z, node);
+
+        // 关键修复：种植成功后复位选中。
+        // 若保留 selected，玩家"再点一次卡片确认"会被 toggle 成取消选中，
+        // 导致第二次种植时点草地毫无反应（原生 PvZ 也是种完即复位）。
+        this.selected = null;
+        if (this.highlight) this.highlight.active = false;
     }
 
     // ---------- GameContext 实现 ----------
@@ -199,6 +219,25 @@ export class GameManager implements GameContext {
 
     damageZombie(z: Zombie, dmg: number): void {
         z.takeDamage(dmg);
+    }
+
+    explodeAt(x: number, z: number, radius: number, damage: number): void {
+        // 范围伤害：跨行按世界坐标距离判定，中心满伤害、边缘线性衰减到 35%
+        let hit = 0;
+        for (const zombie of this.zombies) {
+            if (zombie.dead) continue;
+            const dist = Math.hypot(zombie.x - x, zombie.z - z);
+            if (dist > radius) continue;
+            const factor = 1 - 0.65 * (dist / radius);
+            zombie.takeDamage(damage * factor);
+            hit++;
+        }
+        // 爆炸特效
+        const node = ModelFactory.createBlast();
+        node.setPosition(x, 0, z);
+        this.root.addChild(node);
+        this.blasts.push({ node, life: 0.45 });
+        this.ui.flashHint(hit > 0 ? `💥 炸到 ${hit} 只僵尸！` : '💥 爆炸了');
     }
 
     onZombieReachedHouse(_z: Zombie): void {
@@ -266,6 +305,18 @@ export class GameManager implements GameContext {
         for (const p of this.peas) p.update(dt, this);
         for (const s of this.suns) s.update(dt);
 
+        // 爆炸特效：快速放大、到期销毁
+        for (let i = this.blasts.length - 1; i >= 0; i--) {
+            const b = this.blasts[i];
+            b.life -= dt;
+            const scale = 0.5 + (0.45 - b.life) * 5;
+            b.node.setScale(scale, scale, scale);
+            if (b.life <= 0) {
+                b.node.destroy();
+                this.blasts.splice(i, 1);
+            }
+        }
+
         // 清理死亡植物
         for (let r = 0; r < ROWS; r++) {
             for (let c = 0; c < COLS; c++) {
@@ -282,7 +333,7 @@ export class GameManager implements GameContext {
         this.cleanup(this.suns);
 
         const currentWave = Math.min(this.waveIndex, WAVES.length);
-        this.ui.updateState(this.sun, currentWave, this.cooldowns, this.selected);
+        this.ui.updateState(this.sun, currentWave, this.cooldowns, this.selected, dt);
 
         // 胜利：所有波次已生成且场上无僵尸、无待生成
         if (!this.over && this.waveIndex >= WAVES.length && this.pending.length === 0 && this.zombies.length === 0) {

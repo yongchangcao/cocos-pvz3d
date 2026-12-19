@@ -27,7 +27,7 @@ export const LOSE_X = LAWN_LEFT - 0.9;
 /** 初始阳光 */
 export const START_SUN = 175;
 /** 阳光自动掉落间隔（秒） */
-export const SKY_SUN_INTERVAL = 9;
+export const SKY_SUN_INTERVAL = 5;
 /** 单个阳光价值 */
 export const SUN_VALUE = 25;
 
@@ -35,6 +35,7 @@ export enum PlantKind {
     Sunflower = 0,
     Peashooter = 1,
     Wallnut = 2,
+    Bomb = 3,
 }
 
 export enum ZombieKind {
@@ -50,23 +51,34 @@ export interface PlantDef {
     cost: number;
     cooldown: number;
     hp: number;
-    /** 向日葵产阳光 / 豌豆射手开火的间隔；坚果墙为 0 */
+    /** 向日葵产阳光 / 豌豆射手开火的间隔；坚果墙/炸弹为 0 */
     interval: number;
     color: [number, number, number];
+    /** 炸弹专用：引信秒数 */
+    fuse?: number;
+    /** 炸弹专用：爆炸半径（世界单位） */
+    blastRadius?: number;
+    /** 炸弹专用：爆炸中心伤害 */
+    blastDamage?: number;
 }
 
 export const PLANT_DEFS: PlantDef[] = [
     {
-        key: 'sunflower', name: '向日葵', desc: '每 7 秒产出 25 阳光',
-        cost: 50, cooldown: 5, hp: 70, interval: 7, color: [255, 208, 56],
+        key: 'sunflower', name: '向日葵', desc: '每 5 秒产出 25 阳光',
+        cost: 50, cooldown: 5, hp: 70, interval: 5, color: [255, 208, 56],
     },
     {
         key: 'peashooter', name: '豌豆射手', desc: '向本行僵尸发射豌豆',
-        cost: 100, cooldown: 5, hp: 80, interval: 1.35, color: [78, 186, 82],
+        cost: 60, cooldown: 5, hp: 80, interval: 1.35, color: [78, 186, 82],
     },
     {
         key: 'wallnut', name: '坚果墙', desc: '高血量，挡住僵尸',
-        cost: 50, cooldown: 12, hp: 450, interval: 0, color: [168, 112, 64],
+        cost: 50, cooldown: 12, hp: 800, interval: 0, color: [168, 112, 64],
+    },
+    {
+        key: 'bomb', name: '樱桃炸弹', desc: '短暂引信后爆炸，范围伤害',
+        cost: 125, cooldown: 20, hp: 9999, interval: 0, color: [222, 52, 48],
+        fuse: 0.9, blastRadius: 2.6, blastDamage: 450,
     },
 ];
 
@@ -82,9 +94,9 @@ export interface ZombieDef {
 }
 
 export const ZOMBIE_DEFS: ZombieDef[] = [
-    { key: 'basic', name: '普通僵尸', hp: 120, speed: 0.62, dps: 100, color: [122, 146, 110], scale: 1 },
-    { key: 'cone', name: '路障僵尸', hp: 260, speed: 0.56, dps: 100, color: [122, 146, 110], scale: 1.02 },
-    { key: 'bucket', name: '铁桶僵尸', hp: 420, speed: 0.50, dps: 110, color: [110, 132, 104], scale: 1.05 },
+    { key: 'basic', name: '普通僵尸', hp: 80, speed: 0.40, dps: 80, color: [122, 146, 110], scale: 1 },
+    { key: 'cone', name: '路障僵尸', hp: 160, speed: 0.36, dps: 85, color: [122, 146, 110], scale: 1.02 },
+    { key: 'bucket', name: '铁桶僵尸', hp: 260, speed: 0.32, dps: 90, color: [110, 132, 104], scale: 1.05 },
 ];
 
 /** 豌豆 */

@@ -32,7 +32,19 @@ export class Plant {
         if (this.dead) return;
         const def = PLANT_DEFS[this.kind];
 
-        if (this.kind === PlantKind.Sunflower) {
+        if (this.kind === PlantKind.Bomb) {
+            // 炸弹：引信倒计时，到点爆炸并消亡（爆炸本身由 GameManager 处理）
+            this.timer += dt;
+            const fuse = def.fuse ?? 0.9;
+            // 越接近爆炸闪得越快、涨得越大，给玩家明确预警
+            const phase = Math.min(1, this.timer / fuse);
+            const pulse = 1 + 0.12 * phase + 0.12 * phase * Math.sin(this.timer * (18 + 40 * phase));
+            this.node.setScale(pulse, pulse, pulse);
+            if (this.timer >= fuse) {
+                ctx.explodeAt(this.x, this.z, def.blastRadius ?? 2.6, def.blastDamage ?? 450);
+                this.dead = true;
+            }
+        } else if (this.kind === PlantKind.Sunflower) {
             this.timer += dt;
             if (this.timer >= def.interval) {
                 this.timer -= def.interval;

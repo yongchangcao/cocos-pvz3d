@@ -34,6 +34,10 @@ export class GameUI {
     private width = 1280;
     private height = 720;
 
+    /** 临时提示文字与剩余显示时间（秒），用于种植失败反馈 */
+    private hintOverride = '';
+    private hintTimer = 0;
+
     constructor(canvas: Node, onSelect: (kind: PlantKind) => void, onRestart: () => void) {
         this.canvas = canvas;
         this.onSelect = onSelect;
@@ -99,8 +103,10 @@ export class GameUI {
         bgG.rect(-w / 2, -66, w, 132);
         bgG.fill();
 
-        for (let i = 0; i < PLANT_DEFS.length; i++) {
-            this.cards.push(this.createCard(i, (i - 1) * 150, -h / 2 + 70));
+        // 按卡片数量动态居中排布（新增炸弹后共 4 张）
+        const n = PLANT_DEFS.length;
+        for (let i = 0; i < n; i++) {
+            this.cards.push(this.createCard(i, (i - (n - 1) / 2) * 150, -h / 2 + 70));
         }
     }
 
@@ -159,11 +165,23 @@ export class GameUI {
         return { node, bg, cooldown, labelCost, selected: false };
     }
 
+    /** 显示一条临时提示（覆盖默认提示若干秒） */
+    flashHint(text: string, seconds = 2): void {
+        this.hintOverride = text;
+        this.hintTimer = seconds;
+    }
+
     /** 更新阳光 / 波次 / 卡片状态 */
-    updateState(sun: number, wave: number, cooldowns: number[], selected: PlantKind | null): void {
+    updateState(sun: number, wave: number, cooldowns: number[], selected: PlantKind | null, dt = 0): void {
         this.labelSun.string = `☀ ${Math.floor(sun)}`;
         this.labelWave.string = `波次 ${wave} / ${WAVES.length}`;
-        this.labelHint.string = '选卡片 → 点草地种植 · 点阳光收集';
+
+        if (this.hintTimer > 0) {
+            this.hintTimer = Math.max(0, this.hintTimer - dt);
+            this.labelHint.string = this.hintOverride;
+        } else {
+            this.labelHint.string = '选卡片 → 点草地种植 · 点阳光收集';
+        }
 
         for (let i = 0; i < this.cards.length; i++) {
             const card = this.cards[i];
