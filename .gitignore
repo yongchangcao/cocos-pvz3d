@@ -1,0 +1,33 @@
+# ============================================
+# Cocos Creator 3.x 版本控制忽略规则
+# 放在 Cocos 工程根目录
+# ============================================
+
+# 引擎可重建缓存 / 临时文件 / 构建产物
+library/
+temp/
+local/
+build/
+profiles/
+.creator/
+node_modules/
+
+# 编辑器与系统杂项
+.DS_Store
+Thumbs.db
+*.log
+*.tmp
+
+# 敏感信息
+*.key
+*.pem
+secrets.json
+
+# --------------------------------------------
+# 注意：以下必须纳入版本控制，切勿忽略
+#   assets/        场景、脚本、Prefab、贴图、音频
+#   assets/**/*.meta  含 UUID，删了引用全断
+#   settings/      项目设置
+#   extensions/    项目级插件
+#   package.json / tsconfig.json
+# --------------------------------------------

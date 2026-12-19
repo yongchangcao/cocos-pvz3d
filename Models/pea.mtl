@@ -1,0 +1,7 @@
+# pea.mtl - 材质颜色对齐 Cocos builtin-unlit mainColor
+newmtl c_92_220_88
+Ka 0.1082 0.2588 0.1035
+Kd 0.3608 0.8627 0.3451
+Ks 0.2 0.2 0.2
+Ns 16
+
